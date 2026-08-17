@@ -1,0 +1,28 @@
+# Python
+__pycache__/
+*.py[cod]
+.pytest_cache/
+
+# Jupyter
+.ipynb_checkpoints/
+
+# VS Code
+.vscode/
+
+# GAFA dataset
+data/preprocessed/courtyard/
+data/preprocessed/kitchen/
+data/preprocessed/lab/
+data/preprocessed/library/
+data/preprocessed/living_room/
+data/raw_data/*/
+
+# Model weights
+models/weights/
+*.pth
+
+# Logs
+lightning_logs/
+
+# Backups
+*.backup

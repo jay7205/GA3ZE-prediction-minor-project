@@ -56,6 +56,7 @@ class GazeNet(pl.LightningModule):
         self.gazemodule = GazeModule(n_frames)
 
         self.automatic_optimization = False
+        self.test_outputs = []
 
     def forward(self, img, head_mask, body_dv):
         # get head and body orientation estimates
@@ -154,39 +155,97 @@ class GazeNet(pl.LightningModule):
         prediction = gaze_res['direction']
 
         if gaze_label.shape[-1] == 3:
-            front_index = torch.arange(gaze_label.shape[0])[gaze_label[:, 0, -1] <= 0]
-            back_index = torch.arange(gaze_label.shape[0])[gaze_label[:, 0, -1] > 0]
+            front_index = torch.arange(
+                gaze_label.shape[0],
+                device=gaze_label.device
+            )[gaze_label[:, 0, -1] <= 0]
 
-            # 3D MAE
+            back_index = torch.arange(
+                gaze_label.shape[0],
+                device=gaze_label.device
+            )[gaze_label[:, 0, -1] > 0]
+
             mae = compute_mae(prediction, gaze_label)
 
-            # 3D MAE for front facing
-            front_mae = compute_mae(prediction[front_index], gaze_label[front_index])
+            front_mae = compute_mae(
+                prediction[front_index],
+                gaze_label[front_index]
+            )
 
-            # 3D MAE for back facing
-            back_mae = compute_mae(prediction[back_index], gaze_label[back_index])
+            back_mae = compute_mae(
+                prediction[back_index],
+                gaze_label[back_index]
+            )
 
-            gaze_label_2d = gaze_label[..., :2] / torch.norm(gaze_label[..., :2], dim=-1, keepdim=True)
-            prediction_2d = prediction[..., :2] / torch.norm(prediction[..., :2], dim=-1, keepdim=True)
+            gaze_label_2d = gaze_label[..., :2] / torch.norm(
+                gaze_label[..., :2],
+                dim=-1,
+                keepdim=True
+            )
 
-            # 2D MAE
+            prediction_2d = prediction[..., :2] / torch.norm(
+                prediction[..., :2],
+                dim=-1,
+                keepdim=True
+            )
+
             mae_2d = compute_mae(prediction_2d, gaze_label_2d)
-            front_mae_2d = compute_mae(prediction_2d[front_index], gaze_label_2d[front_index])
-            back_mae_2d = compute_mae(prediction_2d[back_index], gaze_label_2d[back_index])
+
+            front_mae_2d = compute_mae(
+                prediction_2d[front_index],
+                gaze_label_2d[front_index]
+            )
+
+            back_mae_2d = compute_mae(
+                prediction_2d[back_index],
+                gaze_label_2d[back_index]
+            )
 
         elif gaze_label.shape[-1] == 2:
-            gaze_label_2d = gaze_label[..., :2] / torch.norm(gaze_label[..., :2], dim=-1, keepdim=True)
-            prediction_2d = prediction[..., :2] / torch.norm(prediction[..., :2], dim=-1, keepdim=True)
+            gaze_label_2d = gaze_label[..., :2] / torch.norm(
+                gaze_label[..., :2],
+                dim=-1,
+                keepdim=True
+            )
+
+            prediction_2d = prediction[..., :2] / torch.norm(
+                prediction[..., :2],
+                dim=-1,
+                keepdim=True
+            )
+
             mae = front_mae = back_mae = 0
             front_mae_2d = back_mae_2d = 0
 
-            # 2D MAE
-            mae_2d = compute_mae(prediction_2d, gaze_label_2d)
-            print(mae_2d)
+            mae_2d = compute_mae(
+                prediction_2d,
+                gaze_label_2d
+            )
 
-        return mae, mae_2d, front_mae, front_mae_2d, back_mae, back_mae_2d
+        else:
+            raise ValueError(
+                f"Unsupported gaze label dimension: {gaze_label.shape[-1]}"
+            )
 
-    def test_epoch_end(self, outputs):
+        output = (
+            mae,
+            mae_2d,
+            front_mae,
+            front_mae_2d,
+            back_mae,
+            back_mae_2d
+        )
+
+        self.test_outputs.append(output)
+
+        return output
+
+    def on_test_epoch_start(self):
+        self.test_outputs = []
+
+    def on_test_epoch_end(self):
+        outputs = self.test_outputs
+
         mae = np.nanmean([x[0] for x in outputs])
         mae_2d = np.nanmean([x[1] for x in outputs])
         front_mae = np.nanmean([x[2] for x in outputs])
@@ -199,4 +258,3 @@ class GazeNet(pl.LightningModule):
         print('MAE (3D back): ', back_mae)
         print('MAE (2D back): ', back_mae_2d)
         print('MAE (3D all): ', mae)
-        print('MAE (2D all): ', mae_2d)

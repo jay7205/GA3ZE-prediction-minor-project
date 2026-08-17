@@ -34,7 +34,10 @@ def main():
     # load model
     model = GazeNet(n_frames=opt.n_frames)
     model.load_state_dict(torch.load(
-        checkpoint, map_location=torch.device("cpu"))['state_dict'])
+    checkpoint,
+    map_location=torch.device("cpu"),
+    weights_only=False
+)['state_dict'])
 
     # make dataloader
     test_dset = create_gafa_dataset(
@@ -46,13 +49,13 @@ def main():
                              num_workers=4, shuffle=False)
 
     trainer = Trainer(
-        benchmark=True,
-        gpus=opt.gpus,
-        precision=16,
-        accelerator='ddp'
-    )
+    benchmark=True,
+    accelerator="gpu" if torch.cuda.is_available() else "cpu",
+    devices=opt.gpus if torch.cuda.is_available() else 1,
+    precision="16-mixed" if torch.cuda.is_available() else 32,
+)
 
-    trainer.test(model, test_dataloaders=test_loader)
+    trainer.test(model, dataloaders=test_loader)
 
 
 if __name__ == "__main__":
