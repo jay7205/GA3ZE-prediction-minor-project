@@ -1,6 +1,3 @@
-Absolutely. Here is the **entire README.md in one single block**, ready to replace your current `README.md`. I also removed the staged-style fragmentation and kept the claims aligned with what we've actually completed.
-
-````markdown
 # GA3ZE Prediction — Minor Project
 
 ### Dynamic 3D Gaze Estimation from Afar using Temporal Eye–Head–Body Coordination
@@ -104,9 +101,6 @@ The main objectives of this project are:
                          │
                          ▼
                 Gaze Visualization
-````
-
----
 
 # Baseline Model
 
