@@ -1,211 +1,541 @@
-# Dynamic 3D Gaze from Afar: Deep Gaze Estimation from Temporal Eye-Head-Body Coordination, CVPR 2022
+# GA3ZE Prediction — Minor Project
 
-This repository provides an inplementation of our paper [Dynamic 3D Gaze from Afar: Deep Gaze Estimation from Temporal Eye-Head-Body Coordination](https://openaccess.thecvf.com/content/CVPR2022/html/Nonaka_Dynamic_3D_Gaze_From_Afar_Deep_Gaze_Estimation_From_Temporal_CVPR_2022_paper.html) in CVPR 2022. If you use our code and data please cite our paper.
+### Dynamic 3D Gaze Estimation from Afar using Temporal Eye–Head–Body Coordination
 
-Please note that this is research software and may contain bugs or other issues – please use it at your own risk. If you experience major problems with it, you may contact us, but please note that we do not have the resources to deal with all issues.
+[![Python](https://img.shields.io/badge/Python-3.10-blue.svg)]()
+[![PyTorch](https://img.shields.io/badge/PyTorch-2.6.0-ee4c2c.svg)]()
+[![CUDA](https://img.shields.io/badge/CUDA-12.4-green.svg)]()
+[![GPU](https://img.shields.io/badge/GPU-RTX%204060-76b900.svg)]()
+[![Status](https://img.shields.io/badge/Status-Baseline%20Working-success.svg)]()
 
-```
-@InProceedings{Nonaka_2022_CVPR,
-    author    = {Nonaka, Soma and Nobuhara, Shohei and Nishino, Ko},
-    title     = {Dynamic 3D Gaze From Afar: Deep Gaze Estimation From Temporal Eye-Head-Body Coordination},
-    booktitle = {Proceedings of the IEEE/CVF Conference on Computer Vision and Pattern Recognition (CVPR)},
-    month     = {June},
-    year      = {2022},
-    pages     = {2192-2201}
-}
-```
+> A computer vision minor project for estimating the 3D gaze direction of a person from distant camera views using temporal body, head, and gaze coordination.
 
-![preview](img/architecture.png "preview")
+---
 
-## Prerequisites
+## Project Overview
 
-We tested our code with Python 3.7 on Ubuntu 20.04 LTS. Our code depends on the following modules.
-* numpy
-* opencv_python
-* matplotlib
-* tqdm
-* pytorch
-* torchvision
-* pytorch_lightning
-* efficientnet_pytorch
-* albumentations
+Gaze estimation is commonly associated with eye-region analysis. However, in surveillance-style or distant camera views, the eyes may be too small, occluded, or completely invisible.
 
-Please browse [`conda.yaml`](conda.yaml) to find the specific versions we used in our test environment, or you can simply do
-```
-$ conda env create --file conda.yaml
-```
-in your (virtual) environment.
+This project explores an alternative approach:
 
-Alternatively, you can use [`gafa.def`](singularity/gafa.def) to build your [`singularity`](https://sylabs.io/) container by
-```
-$ singularity build --fakeroot ./singularity/gafa.sif ./singularity/gafa.def
-INFO:    Starting build...
-Getting image source signatures
-(snip)
-INFO:    Creating SIF file...
-INFO:    Build complete: ./gafa.sif
-```
-The file size of the generated container file (`gafa.sif` in this example) will be around 7.7GB.
+**Can we estimate where a person is looking without clearly seeing their eyes?**
 
+Our starting point is the **Dynamic 3D Gaze from Afar** framework proposed by Nonaka, Nobuhara, and Nishino at CVPR 2022.
 
-## Gaze from Afar (GAFA) dataset
+The original work estimates gaze from distant views by exploiting the temporal coordination between:
 
-![preview](img/cover.png "preview")
+- Human body orientation
+- Head orientation
+- Gaze direction
+- Body movement
 
-### License
-The GAFA dataset is provided under the [Creative Commons Attribution 4.0 International License (CC BY 4.0)](http://creativecommons.org/licenses/by/4.0/).
+Rather than depending primarily on eye appearance, the model uses temporal information to infer the person's gaze direction.
 
-### Ethical approval
-The GAFA dataset is collected under approval by the Research Ethics Committee of the Graduate School of Informatics, Kyoto University (KUIS-EAR-2020-002).
+This repository contains our working baseline, environment setup, pretrained model integration, evaluation pipeline, and an interactive demonstration prepared as the foundation for our minor-project extensions.
 
-### Download
+---
 
-We provide the raw data and preprocessed data. **As the raw data is so large (1.7 TB), we recommend you to use the preprocessed data (5.9 GB), which contain cropped human images.** If you would like to use your own cropping or head detection models, please use the raw data.
-   - Preprocessed data: [Download all sequence (5.9GB, MD5:85b64a64c7f8c367bf0d3cffbaf3d693)](https://drive.google.com/file/d/1ef8uKVlq4jLKGZ2gVLDwHx6u0HayPTZf/view?usp=sharing)
-   - Raw data:
-     - [Library     (926GB, MD5:c84ec31749189359b32e69a881f27cb8)](https://drive.google.com/file/d/1Q3Y5EVRKpulOYTXGlh0M5KrMhAjHvVb8/view?usp=sharing)
-     - [Lab         (112GB, MD5:b7615f8cb574a7247ed3126efef05c7f)](https://drive.google.com/file/d/1Q3RK2A9RS8e1N9zbGWmSfqYeBemH0g_P/view?usp=sharing)
-     - [Kitchen     (132GB, MD5:4235f7e1087fd7ea2db2b9468ec9ff3e)](https://drive.google.com/file/d/1Uzt5X42UkWTX78OtGX06s_wRNAW9XinP/view?usp=sharing)
-     - [Courtyard   (436GB, MD5:44064946e21a1bc900bbcd921dfd7614)](https://drive.google.com/file/d/13cvbBbaTEGrlQlBGYI7XJ5A6h6S7e9ug/view?usp=sharing)
-     - [Living room  (35GB, MD5:fbdb0b445bfbe6d9b4ddf5faa950b9fe)](https://drive.google.com/file/d/1uZYt4_GOKdsZrEcemoXjLlnDS6IWINl5/view?usp=sharing)
+# Objectives
 
-<details>
+The project is being developed around the following objectives:
 
-<summary>The large files above (Library and Courtyard) are also available as 128GB chunks.</summary>
+1. Understand the problem of gaze estimation from distant viewpoints.
+2. Reproduce and validate the published GAFA baseline.
+3. Establish a reproducible local GPU environment.
+4. Run pretrained GazeNet inference using the GAFA model.
+5. Visualize predicted gaze direction on input frames.
+6. Understand the complete data → preprocessing → model → prediction pipeline.
+7. Extend the baseline toward our own minor-project contribution.
 
-The chunks are generated by 
+---
 
-```
-$ split -b 128G -d library.tar.gz library.tar.gz.
-$ split -b 128G -d courtyard.tar.gz courtyard.tar.gz.
-```
+# Current Project Status
 
-and can be merged by
+| Component | Status |
+|---|---|
+| Repository setup | Complete |
+| Python environment | Complete |
+| GPU configuration | Complete |
+| PyTorch + CUDA | Working |
+| GAFA pretrained weights | Loaded |
+| GazeNet inference | Working |
+| Full baseline evaluation | Completed |
+| Interactive notebook demo | Working |
+| Gaze visualization | Working |
+| Teacher demonstration | Ready |
+| Dataset integration | Working |
+| Project-specific extension | Next phase |
 
-```
-$ cat library.tar.gz.0[0-7] > library.tar.gz
-$ cat courtyard.tar.gz.0[0-3] > courtyard.tar.gz
-```
+---
 
-#### Library
+# System Pipeline
 
-- [library.tar.gz.00 (128GB, MD5:082c5abaed1868e581948a838238166a)](https://drive.google.com/file/d/1V71XGwhF7dtBHgc60WoKO_6-YYOHkbUG/view?usp=sharing)
-- [library.tar.gz.01 (128GB, MD5:962537c097dac73df83434f92b8e629b)](https://drive.google.com/file/d/1VNf-IpvBt6xC8Ur-yRaZaIhaQzi5bS-4/view?usp=sharing)
-- [library.tar.gz.02 (128GB, MD5:0674283cc0d25c9a6f3552bae61333a3)](https://drive.google.com/file/d/19QHl1i7umNsIGJi9_cLILPcBVjLR-XFG/view?usp=sharing)
-- [library.tar.gz.03 (128GB, MD5:d2ddca8a856740b7c6729a65168c85c9)](https://drive.google.com/file/d/1D_tledAciE2xJTtBXm-Ciz3SqOAbvuvl/view?usp=sharing)
-- [library.tar.gz.04 (128GB, MD5:75a611f5cd56a08d3f84ca5315f740b3)](https://drive.google.com/file/d/1zSOaWDbVk28k_noZwRCB2pOtOVbW9gbq/view?usp=sharing)
-- [library.tar.gz.05 (128GB, MD5:3a5320c544131a3d189037f0167c8686)](https://drive.google.com/file/d/1XqXln3ye80smf6B8pZg8scYKl6A9szdH/view?usp=sharing)
-- [library.tar.gz.06 (128GB, MD5:e5931e6b9acbfbd44cd973cb298f6940)](https://drive.google.com/file/d/1VnVI-P97sVqIujpa9GtQiqyVxqgN33ET/view?usp=sharing)
-- [library.tar.gz.07 (31GB, MD5:4c8a0ccc3dca3005eeb6172846ce5743)](https://drive.google.com/file/d/1_ptta-y5WQZp3opicYIV_RxjhfR_dGff/view?usp=sharing)
-
-#### Courtyard
-
-- [courtyard.tar.gz.00 (128GB, MD5:e2b015daa1941f3e232f41eb93a96b21)](https://drive.google.com/file/d/1EKq0M9jm7xIhXMwvx0Ko_LX7thGwofNm/view?usp=sharing)
-- [courtyard.tar.gz.01 (128GB, MD5:20d6401b27b06f693bd406e03a6ac278)](https://drive.google.com/file/d/1CAFtRgDtTcB0W1WXNozMcjnrcCV-liwp/view?usp=sharing)
-- [courtyard.tar.gz.02 (128GB, MD5:b108d924c6dd99cc97866812c76b776b)](https://drive.google.com/file/d/1rKTTfhW72fIWtbXOshff7ErKEPy-yNQv/view?usp=sharing)
-- [courtyard.tar.gz.03 (53GB, MD5:2b0c8e4b38c20d1e36c19f3c5a1c50e2)](https://drive.google.com/file/d/1nDdJ7iG_NLOssEOSUuJWfebxqS8ieYyb/view?usp=sharing)
-
-</details>
-
-### Raw data
-
-We provide the raw surveillance videos, calibration data (camera intrinsics and extrainsics), and annotation data (gaze/head/body directions). Our dataset contains 5 daily scenes, *lab, library, kitchen, courtyard, and living room*.
-
-The data is organized as follows.
-
-```
-data/raw_data
-├── library/
-│   ├──1026_3/
-│   │   ├── Camera1_0/
-│   │   │   ├── 000000.jpg
-│   │   │   ├── 000001.jpg
-│   │   │    ...
-│   │   ├── Camera1_0.pkl
-│   │    ...
-│   │   ├── Camera1_1/
-│   │   ├── Camera1_1.pkl
-│   │    ...
-│   │   ├── Camera2_0/
-│   │   ├── Camera2_0.pkl
-│   │    ...
-│   ├──1028_2/
-│   ...
-├── lab/
-├── courtyard/
-├── living_room/
-├── kitchen/
-└── intrinsics.npz
-```
-
-Data is stored in five scenes (e.g. `library/`).
-- Each scene is subdivided by shooting session (e.g. `1026_3/`).
-- Each session is stored frame by frame with images taken from each camera (e.g. `Camera1_0, Camera2_0, ..., Caemra8_0`).
-   - For example, `Camera1_0/000000.jpg` and `Camera2_0/000000.jpg` contain images of a person as seen from each camera at the same time.
-   - In some cases, we further divided the session into multiple subsessions (e.g. `Camera1_1, Camera1_2, ...`).
-- The calibration data of each camera and annotation data (gaze, head, and body directions) in the camera coordinate are stored in a pickle file (e.g. `Caera1_0.pkl`).
-- The cameras share a single intrinsic parameter given in [`intrinsics.npz`](data/raw_data/intrinsics.npz).
+```text
+                 GAFA Dataset
+                      │
+                      ▼
+              Camera Frames
+                      │
+                      ▼
+            Data Preprocessing
+                      │
+          ┌───────────┼───────────┐
+          │           │           │
+          ▼           ▼           ▼
+       Body Image  Head Mask  Body Velocity
+          │           │           │
+          └───────────┼───────────┘
+                      │
+                      ▼
+               Temporal Window
+                  7 Frames
+                      │
+                      ▼
+                ┌──────────┐
+                │  GazeNet │
+                └──────────┘
+                      │
+             ┌────────┴────────┐
+             ▼                 ▼
+       Head / Body        Gaze Module
+       Orientation             │
+             │                 │
+             └────────┬────────┘
+                      ▼
+              3D Gaze Direction
+                      │
+                      ▼
+                2D Projection
+                      │
+                      ▼
+             Visualized Gaze Arrow
 
 
-### Preprocessed data
+Model
 
-The preprocessed data are stored in a similar format as the raw data, but each frame contains cropped person images.
+The baseline used in this project is GazeNet from the Dynamic 3D Gaze from Afar framework.
 
-We also provide a script to preprocess raw data as [data/preprocessed/preprocess.py](data/preprocessed/preprocess.py).
+The model processes a temporal sequence rather than an isolated image.
+
+For the current configuration:
+
+Temporal frames:       7
+Image channels:       3 RGB
+Image resolution:     256 × 192
+Body velocity:        2D
+Output:               3D gaze direction
+
+The model contains two major conceptual stages:
+
+1. Head / Body Estimation
+
+The model processes visual information together with the head mask and body-motion information.
+
+2. Gaze Estimation
+
+Temporal head and body orientation information is passed into the gaze module, which estimates the gaze direction.
+
+The temporal formulation is important because gaze is not treated as an independent prediction at every frame. The model uses information across multiple frames to exploit the relationship between body, head, and gaze motion.
+
+Dataset
+
+The project uses the GAFA (Gaze From Afar) dataset associated with the original research.
+
+The dataset contains distant-camera observations of people in indoor and outdoor environments with 3D gaze annotations.
+
+The original research describes the dataset as surveillance-style footage captured across multiple environments, where the eyes are often not clearly visible.
+
+For this project, the repository uses the preprocessed representation expected by the provided dataloader.
+
+Important
+
+The dataset itself is not stored in this GitHub repository because of its size and distribution constraints.
+
+The dataset must be downloaded separately and placed in the expected directory structure.
+
+Dataset Representation
+
+The raw recordings are represented for model processing as image frames and associated annotations.
+
+The model pipeline works with sequences of frames rather than requiring a single video file as its direct input.
+
+A typical temporal sample contains:
+
+7 frames
+│
+├── RGB body image
+├── Head bounding-box mask
+└── Body velocity
+
+The preprocessing code is located in:
+
+dataloader/gafa.py
+Environment
+
+The project was successfully configured and tested on:
+
+Operating System : Windows
+Python            : 3.10.20
+PyTorch           : 2.6.0+cu124
+CUDA              : 12.4
+GPU               : NVIDIA GeForce RTX 4060 Laptop GPU
+
+The project uses a dedicated Conda environment:
+
+gafa
+Installation
+1. Clone the repository
+git clone https://github.com/jay7205/GA3ZE-prediction-minor-project.git
+cd GA3ZE-prediction-minor-project
+2. Create the Conda environment
+conda create -n gafa python=3.10 -y
+
+Activate it:
+
+conda activate gafa
+
+Verify:
+
+python --version
+
+Expected:
+
+Python 3.10.x
+PyTorch / GPU Verification
+
+Verify PyTorch:
+
+python -c "import torch; print('PyTorch:', torch.__version__); print('CUDA:', torch.version.cuda); print('CUDA available:', torch.cuda.is_available()); print('GPU:', torch.cuda.get_device_name(0) if torch.cuda.is_available() else 'NOT FOUND')"
+
+Expected configuration:
+
+PyTorch: 2.6.0+cu124
+CUDA: 12.4
+CUDA available: True
+GPU: NVIDIA GeForce RTX 4060 Laptop GPU
+Pretrained Model
+
+The current project uses the pretrained:
+
+gazenet_GAFA.pth
+
+The checkpoint is intentionally not included in this Git repository.
+
+Place the downloaded checkpoint at:
+
+models/
+└── weights/
+    └── gazenet_GAFA.pth
+
+The repository ignores model weights through .gitignore.
+
+This prevents the large checkpoint from being accidentally committed.
+
+Running Baseline Evaluation
+
+The evaluation script is:
+
+eval.py
+
+Run:
+
+python eval.py --gpus 1
+
+The evaluation uses the configured GAFA test sequences and reports:
+
+MAE (3D front)
+MAE (2D front)
+MAE (3D back)
+MAE (2D back)
+MAE (3D all)
+MAE (2D all)
+Baseline Result
+
+The baseline was successfully executed on an NVIDIA RTX 4060 Laptop GPU.
+
+Current measured result:
+
+3D MAE (all):     21.689882°
+3D MAE (front):   20.699215°
+3D MAE (back):    23.212145°
 
 
-## Usage
+2D MAE (front):   17.394781°
+2D MAE (back):    21.901920°
+Summary
+Metric	Result
+3D MAE — Front	20.699°
+2D MAE — Front	17.395°
+3D MAE — Back	23.212°
+2D MAE — Back	21.902°
+3D MAE — All	21.690°
 
-### Demo
+These values are the result obtained from our current local baseline execution.
 
-Please open the following Jupyter notebooks.
-* [`demo.ipynb`](demo.ipynb): Demo code for end-to-end gaze estimation with our proposed model.
-* [`dataset-demo.ipynb`](./data/dataset-demo.ipynb): Demo code to visualize annotations of the GAFA dataset.
+Interactive Demonstration
 
-In case you have built your singularity container as mentioned above, you can launch `jupyter` in `singularity` by
-```
-$ singularity exec ./singularity/gafa.sif jupyter notebook --port 12345
-    To access the notebook, open this file in a browser:
-        file:/// ...
-    Or copy and paste one of these URLs:
-        http://localhost:12345/?token= ...
-     or http://127.0.0.1:12345/?token= ...
-```
+The repository includes:
 
-Or, you can launch bash shell in `singularity` by
-```
-singularity shell --nv ./singularity/gafa.sif --port 12345
-```
+demo_gaze_steps.ipynb
 
-### Evaluation with the GAFA dataset
+The notebook demonstrates the complete inference process step-by-step.
 
-Please download the weights of the pretrained models from [here](https://drive.google.com/file/d/1oJVaaNoMo9_qoo7q1z1ek1y-gjXwy55O/view?usp=sharing), and place the `.pth` files to `models/weights`.
+Demonstration pipeline
+1. Load pretrained model
+        ↓
+2. Load GAFA sequence
+        ↓
+3. Select temporal sample
+        ↓
+4. Inspect input dimensions
+        ↓
+5. Visualize input frame
+        ↓
+6. Visualize head mask
+        ↓
+7. Run GazeNet inference
+        ↓
+8. Obtain 3D gaze direction
+        ↓
+9. Project gaze to 2D
+        ↓
+10. Draw predicted gaze arrow
 
-We can then evaluate the accuracy of the estimated gaze direction with our model.
-```
-python eval.py \
-   --gpus 1 (If no GPU is available, set -1)
+The final visualization shows the predicted gaze direction directly on the input frame.
 
-# Result
-MAE (3D front):  20.697409
-MAE (2D front):  17.393957
-MAE (3D back):  23.210892
-MAE (2D back):  21.901659
-MAE (3D all):  21.688675
-MAE (2D all):  20.889896
-```
+Example Demonstration
 
-### Training with the GAFA dataset
+The intended output is conceptually:
 
-You can train our model with the GAFA dataset by
-```
-python train.py \
-   --epoch 10 \
-   --n_frames 7 \
-   --gpus 2
-```
+             Person
+               │
+               │
+               ●──────────────►
+                         Predicted gaze
 
-It will consume 24GB for each GPUs, and takes about 24 hours for training. As we implement our model using `distributed data parallel` functionality in PyTorch Lightning, you can speed up the training by adding more GPUs.
+The arrow represents the model's predicted gaze direction after projecting the estimated 3D gaze vector onto the image plane.
 
-If your GPU's VRAM is less than 24 GB, please switch the model to `data parallel` mode by changing `strategy="ddp"` in `train.py` to `strategy="dp"`.
+Repository Structure
+GA3ZE-prediction-minor-project/
+│
+├── dataloader/
+│   ├── gafa.py
+│   └── ...
+│
+├── models/
+│   ├── gazenet.py
+│   ├── hbnet.py
+│   ├── loss.py
+│   ├── utils.py
+│   └── weights/
+│       └── gazenet_GAFA.pth     # Not tracked by Git
+│
+├── data/
+│   ├── dataset-demo.ipynb
+│   ├── raw_data/                # Dataset, not tracked
+│   └── preprocessed/            # Dataset, not tracked
+│
+├── demo_gaze_steps.ipynb
+├── demo.ipynb
+├── eval.py
+├── conda.yaml
+├── .gitignore
+└── README.md
+Reproducibility
 
+The project is being maintained with reproducibility in mind.
+
+The following are intentionally kept outside Git:
+
+Dataset frames
+Model checkpoints
+Python cache
+VS Code configuration
+Backup files
+Jupyter temporary files
+
+The source code, evaluation pipeline, preprocessing logic, and demonstration notebook are version controlled.
+
+Compatibility Work
+
+The original project was released using an older Python/PyTorch/PyTorch Lightning ecosystem.
+
+To execute the baseline successfully in the current local environment, compatibility adjustments were required.
+
+These include:
+
+checkpoint loading with the appropriate torch.load behavior for the current PyTorch version
+migration of deprecated PyTorch Lightning evaluation interfaces
+replacement of deprecated trainer GPU configuration
+migration from test_epoch_end to the current test-epoch hook mechanism
+current CUDA GPU configuration
+Windows-compatible execution
+
+The goal of these changes is to preserve the original model behavior while allowing the baseline to execute in the current development environment.
+
+Project Philosophy
+
+This project is intentionally divided into two stages.
+
+Stage 1 — Baseline Reproduction
+
+First, we establish that the published GAFA approach can be executed reliably.
+
+This includes:
+
+environment setup
+dataset preparation
+pretrained model loading
+inference
+evaluation
+visualization
+
+The baseline is now working.
+
+Stage 2 — Minor Project Development
+
+After establishing the baseline, the project will investigate improvements and extensions to the existing pipeline.
+
+Potential directions include:
+
+improved gaze visualization
+temporal modeling experiments
+preprocessing improvements
+robustness to different viewpoints
+improved gaze estimation
+alternative feature representations
+comparison of baseline and modified models
+quantitative evaluation of proposed changes
+
+These extensions will be documented separately from the baseline so that experimental improvements can be measured fairly.
+
+Current Limitations
+
+The current repository represents the working baseline stage of the project.
+
+At this stage:
+
+The pretrained GAFA model is being used.
+The original dataset preprocessing pipeline is retained.
+The current demonstration operates on frame sequences.
+The project has not yet introduced a new trained gaze-estimation architecture.
+No claim is made that the current baseline represents a novel algorithm.
+
+The next phase is focused on developing and evaluating our own project-specific contribution.
+
+Future Work
+Planned development
+Baseline
+   │
+   ▼
+Understand architecture
+   │
+   ▼
+Establish reproducible evaluation
+   │
+   ▼
+Experiment with modifications
+   │
+   ├── Temporal improvements
+   ├── Feature improvements
+   ├── Preprocessing improvements
+   └── Robustness experiments
+   │
+   ▼
+Train / evaluate modified model
+   │
+   ▼
+Compare against baseline
+   │
+   ▼
+Final minor-project system
+
+The central objective is to demonstrate measurable improvement over the established baseline rather than simply modifying the code without quantitative evaluation.
+
+Original Research
+
+This project is based on:
+
+Soma Nonaka, Shohei Nobuhara, and Ko Nishino
+
+Dynamic 3D Gaze From Afar: Deep Gaze Estimation From Temporal Eye-Head-Body Coordination
+
+Published at IEEE/CVF Conference on Computer Vision and Pattern Recognition (CVPR), 2022.
+
+The original work introduced a method and dataset for 3D gaze estimation from distant views by leveraging temporal coordination between gaze, head, and body orientation.
+
+References
+Paper
+
+Nonaka, S., Nobuhara, S., Nishino, K.
+
+Dynamic 3D Gaze From Afar: Deep Gaze Estimation From Temporal Eye-Head-Body Coordination.
+
+CVPR 2022.
+
+Original Project
+
+Kyoto University Computer Vision Laboratory:
+
+Dynamic 3D Gaze from Afar project.
+
+Original Code
+
+The baseline implementation was derived from the publicly available project released by the authors.
+
+Acknowledgements
+
+We acknowledge the authors of the original GAFA research and the Kyoto University Computer Vision Laboratory for making the research, dataset resources, and implementation available.
+
+This repository is a student minor-project implementation and development environment built around the published work.
+
+License / Dataset Notice
+
+Please refer to the original project and dataset documentation for the applicable licenses and usage restrictions.
+
+The dataset and pretrained checkpoint are intentionally not redistributed through this repository.
+
+Project Status
+
+Current status: Baseline successfully reproduced and demonstrated.
+
+Environment       ████████████████████ 100%
+Model loading     ████████████████████ 100%
+GPU inference     ████████████████████ 100%
+Evaluation        ████████████████████ 100%
+Visualization     ████████████████████ 100%
+Teacher demo      ████████████████████ 100%
+
+
+Minor-project
+extension         ████░░░░░░░░░░░░░░░░  In progress
+Author
+
+Jay Patel
+
+Minor Project — Data Science / Artificial Intelligence
+
+GitHub:
+https://github.com/jay7205
+
+
+
+### One thing I'd do before committing this README
+
+
+I **wouldn't put screenshots into the README yet**. First replace the text with this version and commit it.
+
+
+Then we'll make the README substantially stronger by adding a real **`assets/`** section:
+
+
+```text
+assets/
+├── pipeline.png
+├── input_frame.png
+├── head_mask.png
+└── gaze_prediction.png
+
+That gives your GitHub landing page an actual visual demonstration instead of a wall of text.
+
+And the most important distinction stays clear: 21.69° is our executed baseline result, not a newly claimed result from a novel model. The original paper reports the GAFA approach and dataset at CVPR 2022.
