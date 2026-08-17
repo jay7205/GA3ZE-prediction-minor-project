@@ -1,55 +1,52 @@
+Absolutely. Here is the **entire README.md in one single block**, ready to replace your current `README.md`. I also removed the staged-style fragmentation and kept the claims aligned with what we've actually completed.
+
+````markdown
 # GA3ZE Prediction — Minor Project
 
 ### Dynamic 3D Gaze Estimation from Afar using Temporal Eye–Head–Body Coordination
 
-[![Python](https://img.shields.io/badge/Python-3.10-blue.svg)]()
-[![PyTorch](https://img.shields.io/badge/PyTorch-2.6.0-ee4c2c.svg)]()
-[![CUDA](https://img.shields.io/badge/CUDA-12.4-green.svg)]()
-[![GPU](https://img.shields.io/badge/GPU-RTX%204060-76b900.svg)]()
+[![Python](https://img.shields.io/badge/Python-3.10-blue.svg)](https://www.python.org/)
+[![PyTorch](https://img.shields.io/badge/PyTorch-2.6.0-ee4c2c.svg)](https://pytorch.org/)
+[![CUDA](https://img.shields.io/badge/CUDA-12.4-green.svg)](https://developer.nvidia.com/cuda-toolkit)
+[![GPU](https://img.shields.io/badge/GPU-RTX%204060-76b900.svg)](https://www.nvidia.com/)
 [![Status](https://img.shields.io/badge/Status-Baseline%20Working-success.svg)]()
 
-> A computer vision minor project for estimating the 3D gaze direction of a person from distant camera views using temporal body, head, and gaze coordination.
+> A computer vision minor project focused on estimating 3D gaze direction from distant camera views using temporal coordination between body, head, and gaze information.
 
 ---
 
-## Project Overview
+## Overview
 
-Gaze estimation is commonly associated with eye-region analysis. However, in surveillance-style or distant camera views, the eyes may be too small, occluded, or completely invisible.
+Traditional gaze estimation systems often rely heavily on visible eye regions. This becomes difficult when a person is captured from a distant camera, where the eyes may occupy only a few pixels or may be completely invisible.
 
 This project explores an alternative approach:
 
-**Can we estimate where a person is looking without clearly seeing their eyes?**
+> **Can a person's gaze direction be estimated from a distant camera without relying directly on visible eyes?**
 
-Our starting point is the **Dynamic 3D Gaze from Afar** framework proposed by Nonaka, Nobuhara, and Nishino at CVPR 2022.
+Our project uses the **Dynamic 3D Gaze from Afar** framework as the baseline. The original work estimates gaze from distant views by exploiting temporal coordination between human body orientation, head orientation, and gaze direction.
 
-The original work estimates gaze from distant views by exploiting the temporal coordination between:
+Instead of treating each frame independently, the model processes a temporal sequence of frames and uses information about how the person's body and head move over time.
 
-- Human body orientation
-- Head orientation
-- Gaze direction
-- Body movement
-
-Rather than depending primarily on eye appearance, the model uses temporal information to infer the person's gaze direction.
-
-This repository contains our working baseline, environment setup, pretrained model integration, evaluation pipeline, and an interactive demonstration prepared as the foundation for our minor-project extensions.
+This repository contains our working baseline implementation, environment setup, pretrained model integration, evaluation pipeline, and an interactive demonstration that forms the foundation for the next stage of our minor project.
 
 ---
 
-# Objectives
+# Project Objectives
 
-The project is being developed around the following objectives:
+The main objectives of this project are:
 
-1. Understand the problem of gaze estimation from distant viewpoints.
-2. Reproduce and validate the published GAFA baseline.
-3. Establish a reproducible local GPU environment.
-4. Run pretrained GazeNet inference using the GAFA model.
-5. Visualize predicted gaze direction on input frames.
-6. Understand the complete data → preprocessing → model → prediction pipeline.
-7. Extend the baseline toward our own minor-project contribution.
+- Understand gaze estimation from distant viewpoints.
+- Reproduce and validate the GAFA baseline.
+- Establish a reproducible GPU-based development environment.
+- Run the pretrained GazeNet model.
+- Understand the complete data preprocessing and inference pipeline.
+- Visualize predicted gaze direction directly on input frames.
+- Establish quantitative baseline results.
+- Develop and evaluate project-specific improvements over the baseline.
 
 ---
 
-# Current Project Status
+# Current Status
 
 | Component | Status |
 |---|---|
@@ -60,8 +57,8 @@ The project is being developed around the following objectives:
 | GAFA pretrained weights | Loaded |
 | GazeNet inference | Working |
 | Full baseline evaluation | Completed |
-| Interactive notebook demo | Working |
 | Gaze visualization | Working |
+| Interactive demo notebook | Working |
 | Teacher demonstration | Ready |
 | Dataset integration | Working |
 | Project-specific extension | Next phase |
@@ -71,251 +68,346 @@ The project is being developed around the following objectives:
 # System Pipeline
 
 ```text
-                 GAFA Dataset
-                      │
-                      ▼
-              Camera Frames
-                      │
-                      ▼
-            Data Preprocessing
-                      │
-          ┌───────────┼───────────┐
-          │           │           │
-          ▼           ▼           ▼
-       Body Image  Head Mask  Body Velocity
-          │           │           │
-          └───────────┼───────────┘
-                      │
-                      ▼
-               Temporal Window
-                  7 Frames
-                      │
-                      ▼
-                ┌──────────┐
-                │  GazeNet │
-                └──────────┘
-                      │
-             ┌────────┴────────┐
-             ▼                 ▼
-       Head / Body        Gaze Module
-       Orientation             │
-             │                 │
-             └────────┬────────┘
-                      ▼
-              3D Gaze Direction
-                      │
-                      ▼
-                2D Projection
-                      │
-                      ▼
-             Visualized Gaze Arrow
+                    GAFA Dataset
+                         │
+                         ▼
+                  Camera Frames
+                         │
+                         ▼
+                 Data Preprocessing
+                         │
+            ┌────────────┼────────────┐
+            │            │            │
+            ▼            ▼            ▼
+        Body Image    Head Mask   Body Velocity
+            │            │            │
+            └────────────┼────────────┘
+                         │
+                         ▼
+                  7-Frame Sequence
+                         │
+                         ▼
+                    ┌─────────┐
+                    │ GazeNet │
+                    └─────────┘
+                         │
+              ┌──────────┴──────────┐
+              ▼                     ▼
+        Head / Body Features    Gaze Module
+              │                     │
+              └──────────┬──────────┘
+                         ▼
+                 3D Gaze Direction
+                         │
+                         ▼
+                   2D Projection
+                         │
+                         ▼
+                Gaze Visualization
+````
 
+---
 
-Model
+# Baseline Model
 
-The baseline used in this project is GazeNet from the Dynamic 3D Gaze from Afar framework.
+The current baseline is **GazeNet** from the Dynamic 3D Gaze from Afar framework.
 
-The model processes a temporal sequence rather than an isolated image.
+The model does not simply process a single image. It uses a temporal sequence of frames to exploit relationships between body motion, head orientation, and gaze.
 
 For the current configuration:
 
-Temporal frames:       7
-Image channels:       3 RGB
-Image resolution:     256 × 192
-Body velocity:        2D
-Output:               3D gaze direction
+```text
+Temporal frames : 7
+Image channels  : 3 RGB
+Image size      : 256 × 192
+Body velocity   : 2D
+Output          : 3D gaze direction
+```
 
-The model contains two major conceptual stages:
+The baseline contains two major conceptual stages:
 
-1. Head / Body Estimation
+### Head and Body Processing
 
-The model processes visual information together with the head mask and body-motion information.
+Visual information is combined with head-location information and body movement information.
 
-2. Gaze Estimation
+### Temporal Gaze Estimation
 
-Temporal head and body orientation information is passed into the gaze module, which estimates the gaze direction.
+The model uses temporal head/body coordination to estimate the person's gaze direction.
 
-The temporal formulation is important because gaze is not treated as an independent prediction at every frame. The model uses information across multiple frames to exploit the relationship between body, head, and gaze motion.
+The output contains:
 
-Dataset
+* 3D gaze direction
+* Gaze concentration/confidence represented by the model's `kappa` output
 
-The project uses the GAFA (Gaze From Afar) dataset associated with the original research.
+---
 
-The dataset contains distant-camera observations of people in indoor and outdoor environments with 3D gaze annotations.
+# Dataset
 
-The original research describes the dataset as surveillance-style footage captured across multiple environments, where the eyes are often not clearly visible.
+This project uses the **GAFA (Gaze From Afar)** dataset associated with the original Dynamic 3D Gaze from Afar research.
 
-For this project, the repository uses the preprocessed representation expected by the provided dataloader.
+The dataset contains distant-camera observations of people across different environments together with gaze-related annotations.
 
-Important
+The model pipeline uses the preprocessed representation expected by the repository's GAFA dataloader.
 
-The dataset itself is not stored in this GitHub repository because of its size and distribution constraints.
+The dataset is **not included in this GitHub repository** because of its size and distribution requirements.
 
-The dataset must be downloaded separately and placed in the expected directory structure.
+The dataset must be obtained separately and placed in the appropriate project directories.
 
-Dataset Representation
+---
 
-The raw recordings are represented for model processing as image frames and associated annotations.
+# Dataset Representation
 
-The model pipeline works with sequences of frames rather than requiring a single video file as its direct input.
+The current pipeline works with image frames and annotation files rather than requiring a video file as the direct model input.
 
-A typical temporal sample contains:
+A temporal sample consists of multiple consecutive frames.
 
-7 frames
+For the current baseline:
+
+```text
+7 Frames
 │
 ├── RGB body image
-├── Head bounding-box mask
+├── Head bounding-box information
+├── Head mask
+├── Head direction
+├── Body direction
+├── Gaze direction
 └── Body velocity
+```
 
-The preprocessing code is located in:
+The main dataset implementation is:
 
+```text
 dataloader/gafa.py
-Environment
+```
 
-The project was successfully configured and tested on:
+The preprocessing and dataset representation are based on the original project structure.
 
+---
+
+# Environment
+
+The baseline was successfully configured and tested on Windows using:
+
+```text
 Operating System : Windows
 Python            : 3.10.20
 PyTorch           : 2.6.0+cu124
 CUDA              : 12.4
 GPU               : NVIDIA GeForce RTX 4060 Laptop GPU
+```
 
 The project uses a dedicated Conda environment:
 
+```text
 gafa
-Installation
-1. Clone the repository
+```
+
+---
+
+# Installation
+
+## 1. Clone the repository
+
+```bash
 git clone https://github.com/jay7205/GA3ZE-prediction-minor-project.git
 cd GA3ZE-prediction-minor-project
-2. Create the Conda environment
+```
+
+## 2. Create the Conda environment
+
+```bash
 conda create -n gafa python=3.10 -y
+```
 
 Activate it:
 
+```bash
 conda activate gafa
+```
 
-Verify:
+Verify Python:
 
+```bash
 python --version
+```
 
 Expected:
 
+```text
 Python 3.10.x
-PyTorch / GPU Verification
+```
 
-Verify PyTorch:
+---
 
+# PyTorch and GPU Verification
+
+Verify that PyTorch can access the GPU:
+
+```bash
 python -c "import torch; print('PyTorch:', torch.__version__); print('CUDA:', torch.version.cuda); print('CUDA available:', torch.cuda.is_available()); print('GPU:', torch.cuda.get_device_name(0) if torch.cuda.is_available() else 'NOT FOUND')"
+```
 
 Expected configuration:
 
+```text
 PyTorch: 2.6.0+cu124
 CUDA: 12.4
 CUDA available: True
 GPU: NVIDIA GeForce RTX 4060 Laptop GPU
-Pretrained Model
+```
 
-The current project uses the pretrained:
+---
 
+# Pretrained Model
+
+The baseline uses the pretrained GAFA checkpoint:
+
+```text
 gazenet_GAFA.pth
+```
 
-The checkpoint is intentionally not included in this Git repository.
+The checkpoint is intentionally **not included in this repository**.
 
-Place the downloaded checkpoint at:
+Place it at:
 
+```text
 models/
 └── weights/
     └── gazenet_GAFA.pth
+```
 
-The repository ignores model weights through .gitignore.
+The `models/weights/` directory is excluded through `.gitignore`.
 
-This prevents the large checkpoint from being accidentally committed.
+This prevents the large checkpoint from being accidentally committed to GitHub.
 
-Running Baseline Evaluation
+---
 
-The evaluation script is:
+# Running the Baseline
 
+The baseline evaluation script is:
+
+```text
 eval.py
+```
 
 Run:
 
+```bash
 python eval.py --gpus 1
+```
 
 The evaluation uses the configured GAFA test sequences and reports:
 
-MAE (3D front)
-MAE (2D front)
-MAE (3D back)
-MAE (2D back)
-MAE (3D all)
-MAE (2D all)
-Baseline Result
+```text
+3D MAE — Front
+2D MAE — Front
+3D MAE — Back
+2D MAE — Back
+3D MAE — All
+2D MAE — All
+```
 
-The baseline was successfully executed on an NVIDIA RTX 4060 Laptop GPU.
+---
 
-Current measured result:
+# Baseline Results
 
-3D MAE (all):     21.689882°
-3D MAE (front):   20.699215°
-3D MAE (back):    23.212145°
+The complete baseline evaluation was successfully executed on:
 
+```text
+NVIDIA GeForce RTX 4060 Laptop GPU
+```
 
-2D MAE (front):   17.394781°
-2D MAE (back):    21.901920°
-Summary
-Metric	Result
-3D MAE — Front	20.699°
-2D MAE — Front	17.395°
-3D MAE — Back	23.212°
-2D MAE — Back	21.902°
-3D MAE — All	21.690°
+The current measured results are:
 
-These values are the result obtained from our current local baseline execution.
+| Metric           |      Result |
+| ---------------- | ----------: |
+| 3D MAE — Front   | **20.699°** |
+| 2D MAE — Front   | **17.395°** |
+| 3D MAE — Back    | **23.212°** |
+| 2D MAE — Back    | **21.902°** |
+| **3D MAE — All** | **21.690°** |
 
-Interactive Demonstration
+### Overall baseline
 
-The repository includes:
+```text
+3D MAE (All): 21.689882°
+```
 
+These values represent the result of our current local baseline execution.
+
+They establish the reference point against which future modifications will be evaluated.
+
+---
+
+# Interactive Gaze Demonstration
+
+The repository contains an interactive demonstration notebook:
+
+```text
 demo_gaze_steps.ipynb
+```
 
-The notebook demonstrates the complete inference process step-by-step.
+The notebook demonstrates the complete inference pipeline step-by-step.
 
-Demonstration pipeline
-1. Load pretrained model
-        ↓
-2. Load GAFA sequence
-        ↓
-3. Select temporal sample
-        ↓
-4. Inspect input dimensions
-        ↓
-5. Visualize input frame
-        ↓
-6. Visualize head mask
-        ↓
-7. Run GazeNet inference
-        ↓
-8. Obtain 3D gaze direction
-        ↓
-9. Project gaze to 2D
-        ↓
-10. Draw predicted gaze arrow
+### Demonstration flow
 
-The final visualization shows the predicted gaze direction directly on the input frame.
+```text
+Load pretrained model
+        │
+        ▼
+Load GAFA sequence
+        │
+        ▼
+Select 7-frame temporal sample
+        │
+        ▼
+Inspect input dimensions
+        │
+        ▼
+Visualize input frame
+        │
+        ▼
+Visualize head mask
+        │
+        ▼
+Run GazeNet inference
+        │
+        ▼
+Obtain 3D gaze direction
+        │
+        ▼
+Project 3D direction onto image plane
+        │
+        ▼
+Draw predicted gaze arrow
+```
 
-Example Demonstration
+The final visualization displays the predicted gaze direction directly on the input image.
 
-The intended output is conceptually:
+---
 
-             Person
-               │
-               │
-               ●──────────────►
-                         Predicted gaze
+# Demonstration Output
 
-The arrow represents the model's predicted gaze direction after projecting the estimated 3D gaze vector onto the image plane.
+The intended visualization represents the predicted gaze direction using an arrow originating from the estimated head position.
 
-Repository Structure
+Conceptually:
+
+```text
+                 Person
+                   │
+                   │
+                   ●──────────────►
+                              Predicted gaze
+```
+
+The model internally predicts a 3D gaze direction. For visualization, the direction is projected onto the image plane.
+
+---
+
+# Repository Structure
+
+```text
 GA3ZE-prediction-minor-project/
 │
 ├── dataloader/
@@ -328,214 +420,365 @@ GA3ZE-prediction-minor-project/
 │   ├── loss.py
 │   ├── utils.py
 │   └── weights/
-│       └── gazenet_GAFA.pth     # Not tracked by Git
+│       └── gazenet_GAFA.pth
 │
 ├── data/
 │   ├── dataset-demo.ipynb
-│   ├── raw_data/                # Dataset, not tracked
-│   └── preprocessed/            # Dataset, not tracked
+│   ├── raw_data/
+│   └── preprocessed/
 │
-├── demo_gaze_steps.ipynb
 ├── demo.ipynb
+├── demo_gaze_steps.ipynb
 ├── eval.py
 ├── conda.yaml
 ├── .gitignore
 └── README.md
-Reproducibility
+```
 
-The project is being maintained with reproducibility in mind.
+> **Note:** Dataset files and pretrained weights are excluded from version control and must be obtained separately.
 
-The following are intentionally kept outside Git:
+---
 
+# Reproducibility
+
+Reproducibility is an important part of this project.
+
+The repository tracks:
+
+* Model source code
+* Dataset loading code
+* Preprocessing code
+* Evaluation code
+* Demonstration notebooks
+* Environment configuration
+* Project documentation
+
+The following are intentionally excluded from Git:
+
+```text
 Dataset frames
 Model checkpoints
 Python cache
 VS Code configuration
 Backup files
 Jupyter temporary files
+```
 
-The source code, evaluation pipeline, preprocessing logic, and demonstration notebook are version controlled.
+This keeps the repository lightweight while allowing the project pipeline to be reconstructed.
 
-Compatibility Work
+---
 
-The original project was released using an older Python/PyTorch/PyTorch Lightning ecosystem.
+# Compatibility Updates
 
-To execute the baseline successfully in the current local environment, compatibility adjustments were required.
+The original project was released using an older Python, PyTorch, and PyTorch Lightning ecosystem.
 
-These include:
+Running the original code directly with the current environment required compatibility updates.
 
-checkpoint loading with the appropriate torch.load behavior for the current PyTorch version
-migration of deprecated PyTorch Lightning evaluation interfaces
-replacement of deprecated trainer GPU configuration
-migration from test_epoch_end to the current test-epoch hook mechanism
-current CUDA GPU configuration
-Windows-compatible execution
+The baseline was adapted to work with the current local configuration while preserving the model architecture and checkpoint parameters.
 
-The goal of these changes is to preserve the original model behavior while allowing the baseline to execute in the current development environment.
+The compatibility work includes:
 
-Project Philosophy
+* Current PyTorch checkpoint loading behavior
+* Updated PyTorch Lightning evaluation interface
+* Updated GPU trainer configuration
+* Migration from deprecated `test_epoch_end` behavior
+* Current mixed-precision configuration
+* Windows-compatible execution
 
-This project is intentionally divided into two stages.
+The objective of these modifications is to make the published baseline executable in the current development environment without changing the underlying model architecture.
 
-Stage 1 — Baseline Reproduction
+---
 
-First, we establish that the published GAFA approach can be executed reliably.
+# Why Temporal Information?
 
-This includes:
+A key idea behind this project is that gaze is related to the coordinated movement of the body and head.
 
-environment setup
-dataset preparation
-pretrained model loading
-inference
-evaluation
-visualization
+For a distant camera, direct eye information may be unreliable.
 
-The baseline is now working.
+Instead of asking only:
 
-Stage 2 — Minor Project Development
+```text
+"Where are the eyes looking?"
+```
 
-After establishing the baseline, the project will investigate improvements and extensions to the existing pipeline.
+the model can also consider:
 
-Potential directions include:
+```text
+"How is the person's head moving?"
 
-improved gaze visualization
-temporal modeling experiments
-preprocessing improvements
-robustness to different viewpoints
-improved gaze estimation
-alternative feature representations
-comparison of baseline and modified models
-quantitative evaluation of proposed changes
+"How is the person's body oriented?"
 
-These extensions will be documented separately from the baseline so that experimental improvements can be measured fairly.
+"How are these signals changing over time?"
+```
 
-Current Limitations
+This temporal coordination provides additional information for estimating gaze when conventional eye-based gaze estimation becomes difficult.
 
-The current repository represents the working baseline stage of the project.
+---
+
+# Baseline vs. Our Minor Project
+
+The project is deliberately divided into two stages.
+
+## Stage 1 — Baseline Reproduction
+
+The first stage establishes a reliable baseline.
+
+Completed:
+
+* Environment setup
+* Dataset integration
+* Pretrained model loading
+* GPU inference
+* Evaluation
+* Gaze visualization
+* Baseline metric measurement
+
+The current baseline provides:
+
+```text
+3D MAE = 21.690°
+```
+
+## Stage 2 — Project Development
+
+The next stage focuses on developing and evaluating our own improvements.
+
+Potential investigation areas include:
+
+* Temporal modeling improvements
+* Feature representation improvements
+* Preprocessing improvements
+* Robustness to different viewpoints
+* Gaze visualization improvements
+* Alternative temporal sampling strategies
+* Model fine-tuning
+* Baseline versus modified-model comparison
+
+Any proposed modification will be evaluated against the established baseline rather than judged only visually.
+
+---
+
+# Experimental Methodology
+
+Future experiments will follow a controlled comparison:
+
+```text
+                 Original GAFA Baseline
+                         │
+                         ▼
+                   Baseline MAE
+                         │
+                         │
+             ┌───────────┴───────────┐
+             │                       │
+             ▼                       ▼
+       Proposed Method A       Proposed Method B
+             │                       │
+             ▼                       ▼
+          Evaluation              Evaluation
+             │                       │
+             └───────────┬───────────┘
+                         ▼
+                  Compare Metrics
+                         │
+                         ▼
+                Analyze Improvement
+```
+
+The main objective is not simply to make a visually appealing prediction.
+
+The objective is to determine whether the proposed modification produces a measurable improvement in gaze estimation.
+
+---
+
+# Current Limitations
+
+The current repository represents the **baseline stage** of the minor project.
 
 At this stage:
 
-The pretrained GAFA model is being used.
-The original dataset preprocessing pipeline is retained.
-The current demonstration operates on frame sequences.
-The project has not yet introduced a new trained gaze-estimation architecture.
-No claim is made that the current baseline represents a novel algorithm.
+* The pretrained GAFA model is being used.
+* The original model architecture has not been replaced.
+* The original preprocessing pipeline is largely retained.
+* The current demo works with frame sequences.
+* No novel model contribution is being claimed yet.
+* The current 21.690° value is a baseline result.
 
-The next phase is focused on developing and evaluating our own project-specific contribution.
+The next development stage will focus on implementing and evaluating our own modification.
 
-Future Work
-Planned development
-Baseline
-   │
-   ▼
-Understand architecture
-   │
-   ▼
-Establish reproducible evaluation
-   │
-   ▼
-Experiment with modifications
-   │
-   ├── Temporal improvements
-   ├── Feature improvements
-   ├── Preprocessing improvements
-   └── Robustness experiments
-   │
-   ▼
-Train / evaluate modified model
-   │
-   ▼
-Compare against baseline
-   │
-   ▼
-Final minor-project system
+---
 
-The central objective is to demonstrate measurable improvement over the established baseline rather than simply modifying the code without quantitative evaluation.
+# Future Work
 
-Original Research
+The planned development path is:
 
-This project is based on:
+```text
+Working Baseline
+      │
+      ▼
+Architecture Analysis
+      │
+      ▼
+Baseline Reproduction
+      │
+      ▼
+Experiment Design
+      │
+      ├───────────────┐
+      ▼               ▼
+Temporal          Feature /
+Improvements      Preprocessing
+      │               │
+      └───────┬───────┘
+              ▼
+       Model Training
+              │
+              ▼
+          Evaluation
+              │
+              ▼
+       Baseline Comparison
+              │
+              ▼
+      Final Minor Project
+```
 
-Soma Nonaka, Shohei Nobuhara, and Ko Nishino
+The final system will be evaluated quantitatively against the current baseline.
 
-Dynamic 3D Gaze From Afar: Deep Gaze Estimation From Temporal Eye-Head-Body Coordination
+---
 
-Published at IEEE/CVF Conference on Computer Vision and Pattern Recognition (CVPR), 2022.
+# Technical Stack
 
-The original work introduced a method and dataset for 3D gaze estimation from distant views by leveraging temporal coordination between gaze, head, and body orientation.
+| Category            | Technology                 |
+| ------------------- | -------------------------- |
+| Language            | Python                     |
+| Deep Learning       | PyTorch                    |
+| Model Framework     | PyTorch Lightning          |
+| Computer Vision     | OpenCV                     |
+| Numerical Computing | NumPy                      |
+| Image Processing    | Albumentations             |
+| Visualization       | Matplotlib                 |
+| Dataset             | GAFA                       |
+| GPU                 | NVIDIA RTX 4060 Laptop GPU |
+| CUDA                | 12.4                       |
+| Environment         | Conda                      |
+| Development         | VS Code / Jupyter          |
 
-References
-Paper
+---
 
-Nonaka, S., Nobuhara, S., Nishino, K.
+# Original Research
 
-Dynamic 3D Gaze From Afar: Deep Gaze Estimation From Temporal Eye-Head-Body Coordination.
+This project is based on the research:
+
+**Dynamic 3D Gaze From Afar: Deep Gaze Estimation From Temporal Eye-Head-Body Coordination**
+
+Authors:
+
+**Soma Nonaka, Shohei Nobuhara, and Ko Nishino**
+
+Published at:
+
+**IEEE/CVF Conference on Computer Vision and Pattern Recognition (CVPR), 2022**
+
+The original work investigates 3D gaze estimation from distant views using temporal coordination between eye, head, and body information.
+
+---
+
+# References
+
+### Research Paper
+
+Nonaka, S., Nobuhara, S., & Nishino, K.
+
+**Dynamic 3D Gaze From Afar: Deep Gaze Estimation From Temporal Eye-Head-Body Coordination.**
 
 CVPR 2022.
 
-Original Project
+### Original Implementation
 
-Kyoto University Computer Vision Laboratory:
+The baseline implementation was derived from the publicly available implementation released by the original authors.
 
-Dynamic 3D Gaze from Afar project.
+---
 
-Original Code
+# Acknowledgements
 
-The baseline implementation was derived from the publicly available project released by the authors.
+We acknowledge the authors of the original GAFA research and the Kyoto University Computer Vision Laboratory for making the research resources and implementation available.
 
-Acknowledgements
+This repository represents a student minor-project implementation and development environment built around the published work.
 
-We acknowledge the authors of the original GAFA research and the Kyoto University Computer Vision Laboratory for making the research, dataset resources, and implementation available.
+---
 
-This repository is a student minor-project implementation and development environment built around the published work.
+# Dataset and Model Notice
 
-License / Dataset Notice
+The dataset and pretrained model checkpoint are **not redistributed through this repository**.
 
-Please refer to the original project and dataset documentation for the applicable licenses and usage restrictions.
+Users should obtain the required resources through the original project's official distribution channels and comply with their respective terms of use.
 
-The dataset and pretrained checkpoint are intentionally not redistributed through this repository.
+---
 
-Project Status
+# Project Status
 
-Current status: Baseline successfully reproduced and demonstrated.
+### Baseline: Complete
 
-Environment       ████████████████████ 100%
-Model loading     ████████████████████ 100%
-GPU inference     ████████████████████ 100%
-Evaluation        ████████████████████ 100%
-Visualization     ████████████████████ 100%
-Teacher demo      ████████████████████ 100%
+```text
+Environment Setup        ████████████████████ 100%
+GPU Configuration        ████████████████████ 100%
+Model Loading             ████████████████████ 100%
+Dataset Integration       ████████████████████ 100%
+Baseline Inference        ████████████████████ 100%
+Evaluation                ████████████████████ 100%
+Visualization             ████████████████████ 100%
+Teacher Demonstration     ████████████████████ 100%
+```
 
+### Minor Project Extension
 
-Minor-project
-extension         ████░░░░░░░░░░░░░░░░  In progress
-Author
+```text
+Experiment Design         ████░░░░░░░░░░░░░░░░ In Progress
+Model Modification        ░░░░░░░░░░░░░░░░░░░░ Planned
+Training                   ░░░░░░░░░░░░░░░░░░░░ Planned
+Comparison                 ░░░░░░░░░░░░░░░░░░░░ Planned
+Final Evaluation           ░░░░░░░░░░░░░░░░░░░░ Planned
+```
 
-Jay Patel
+---
+
+# Author
+
+**Jay Patel**
 
 Minor Project — Data Science / Artificial Intelligence
 
 GitHub:
-https://github.com/jay7205
 
+[https://github.com/jay7205](https://github.com/jay7205)
 
+Project Repository:
 
-### One thing I'd do before committing this README
+[https://github.com/jay7205/GA3ZE-prediction-minor-project](https://github.com/jay7205/GA3ZE-prediction-minor-project)
 
+````
 
-I **wouldn't put screenshots into the README yet**. First replace the text with this version and commit it.
+### Then push it
 
+Replace the contents of your `README.md` with the block above, save it, and run:
 
-Then we'll make the README substantially stronger by adding a real **`assets/`** section:
+```cmd
+git add README.md
+git commit -m "Update project README"
+git push
+````
 
+Then:
+
+```cmd
+git status
+```
+
+You want:
 
 ```text
-assets/
-├── pipeline.png
-├── input_frame.png
-├── head_mask.png
-└── gaze_prediction.png
+nothing to commit, working tree clean
+```
 
-That gives your GitHub landing page an actual visual demonstration instead of a wall of text.
-
-And the most important distinction stays clear: 21.69° is our executed baseline result, not a newly claimed result from a novel model. The original paper reports the GAFA approach and dataset at CVPR 2022.
+This version gives your repo a proper **research-project identity** while keeping the baseline and your future contribution clearly separated.
